@@ -1,0 +1,41 @@
+using Szakdoga.RTS.Player;
+using Szakdoga.RTS.Units;
+using UnityEngine;
+
+namespace Szakdoga.RTS.Commands
+{
+    [CreateAssetMenu(fileName = "Build Building", menuName = "Units/Commands/Build Building")]
+    public class BuildBuildingCommand : BaseCommand
+    {
+        [field: SerializeField] public BuildingSO Building { get; private set; }
+
+        public override bool CanHandle(CommandContext context)
+        {
+            if (context.Commandable is not IBuildingBuilder) return false;
+            if (context.Hit.collider != null)
+            {
+                return context.Hit.collider.TryGetComponent(out BaseBuilding building)
+                   && Building == building.BuildingSO;
+
+            }
+            return AllRestrictionsPass(context.Hit.point) && HasEnoughSupplies();
+        }
+
+        public override void Handle(CommandContext context)
+        {
+            IBuildingBuilder builder = (IBuildingBuilder)context.Commandable;
+
+            if (HasEnoughSupplies() && AllRestrictionsPass(context.Hit.point))
+            {
+                builder.Build(Building, context.Hit.point);
+            }
+        }
+
+        public override bool IsLocked(CommandContext context)
+        {
+            return !HasEnoughSupplies();
+        }
+
+        private bool HasEnoughSupplies() => Building.Cost.Wood <= Supplies.Wood && Building.Cost.Stone <= Supplies.Stone;
+    }
+}
